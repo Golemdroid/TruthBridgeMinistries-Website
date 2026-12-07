@@ -3,3 +3,11 @@ node_modules/
 .dev.vars
 wrangler.toml
 .DS_Store
+.vercel/
+.env*
+
+# Exports and seed files hold requesters' personal details: never commit them.
+*.csv
+*.xlsx
+supabase/seed*.sql
+private/

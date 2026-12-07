@@ -77,6 +77,11 @@
       data["cf-turnstile-response"] = window.turnstile?.getResponse() || "";
     }
     data.consent = true;
+    // Which site sent the visitor here (e.g. "google.com"), or "direct".
+    try {
+      const ref = document.referrer && new URL(document.referrer).hostname.replace(/^www\./, "");
+      data.source = ref && ref !== location.hostname.replace(/^www\./, "") ? ref : "direct";
+    } catch { data.source = "direct"; }
 
     btn.disabled = true;
     btn.textContent = "Sending…";

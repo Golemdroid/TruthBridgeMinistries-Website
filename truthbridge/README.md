@@ -20,6 +20,57 @@ schema.sql          database table definition
 
 ---
 
+## Vercel + Supabase (current setup)
+
+The site runs on Vercel. Requests are stored in Supabase, connected through the Vercel ↔ Supabase integration
+(which sets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` automatically).
+
+```
+api/                Vercel Functions (server code)
+  request.js        saves a Bible request (POST /api/request) and emails the ministry
+  config.js         public settings: monthly capacity, Turnstile key
+  impact.js         public totals for the impact dashboard
+  _lib/             shared helpers (not public endpoints)
+supabase/schema.sql the bible_requests table + database functions
+```
+
+### Database setup (once)
+1. Supabase → **SQL Editor** → paste `supabase/schema.sql` → **Run**.
+2. To load past requests: paste the seed file (kept outside this repo, it contains personal details) → **Run**.
+   It checks itself and saves nothing unless every row loads.
+
+The table is locked down: the public (anon) key can't read or write it. Only the server code can, using the service key.
+
+### Settings (Vercel → Project → Settings → Environment Variables)
+| Name | Needed? | What it does |
+|---|---|---|
+| `IP_SALT` | recommended | any random text; anonymises IPs for the 5-per-day limit |
+| `MONTHLY_LIMIT` | optional | Bibles per month, default `20`; `0` pauses requests |
+| `BIBLE_COST` | optional | cost per Bible (CAD) shown on the impact dashboard |
+| `SHIPPING_COST` | optional | overrides the average shipping cost worked out from recorded shipments |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET` | optional | spam check on the form |
+
+Redeploy after changing settings.
+
+### Email notifications (off until set up)
+Each new request can email the ministry. To switch it on with [Resend](https://resend.com):
+1. Create a Resend account, add the domain `truthbridgeministries.org`, and add the DNS records it shows in Cloudflare.
+2. In Vercel add `RESEND_API_KEY` (secret). Optional: `NOTIFY_EMAIL` (who receives it; default
+   `contact@truthbridgeministries.org`, comma-separate several) and `NOTIFY_FROM` (default
+   `Truth Bridge Bible Requests <requests@truthbridgeministries.org>`).
+3. Redeploy. Replying to the email replies to the requester. If email ever fails, the request is still saved.
+
+### Statuses
+`pending` → `packed` → `shipped` → `delivered`, or `cancelled`. Cancelled requests and hidden test records
+(`deleted_at` set) don't count toward the monthly limit or the dashboard.
+
+> The `/admin` page below still uses the Cloudflare version and doesn't work on Vercel yet;
+> manage requests in Supabase → Table Editor → `bible_requests` for now.
+
+---
+
+## Cloudflare Pages version (earlier plan, not in use)
+
 ## One-time setup (about 20 minutes)
 
 ### 1. Create the database
